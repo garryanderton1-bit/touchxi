@@ -71,7 +71,7 @@ html{-webkit-text-size-adjust:100%}
 <style id="design-d13-d14">
 .stats-overview .row.between,.stats-players .row.between{flex-wrap:wrap;gap:8px}.stats-overview .btn,.stats-players .btn{min-height:44px}.stats-leader-tabs{display:flex;overflow-x:auto;gap:5px;scrollbar-width:thin}.stats-leader-tabs .stats-leader-tab{flex:1 0 auto;min-height:44px;padding-inline:9px}.stats-leader-name{min-width:0;overflow-wrap:anywhere}.stats-leader-value{font-variant-numeric:tabular-nums}.honour-display{min-height:100px}.honour-display:focus-visible,.stats-leader-tab:focus-visible{outline:2px solid #d9b365;outline-offset:2px}@media(max-width:360px){.honour-cabinet{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-</head>
+<style>.sheet[data-kind="fixture"] .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sheet[data-kind="fixture"] .grid2 .f,.sheet[data-kind="fixture"] .grid2 .input{min-width:0;width:100%;box-sizing:border-box}.sheet[data-kind="fixture"] .sheet-header h2{min-width:0;font-size:clamp(16px,4vw,22px)}.sheet[data-kind="fixture"] .sheet-header .btn{white-space:nowrap;flex-shrink:0}</style></head>
 <body>
 <style>
 /* Layout: phone-first single column, sticky team bar on top, tab bar on the bottom, full-screen matchday overlay */
@@ -978,8 +978,8 @@ function sheetFixture(id){
    <datalist id="oppList">${opponentNames().map(o=>`<option value="${esc(o)}">`).join('')}</datalist><p class="small muted" style="margin:0">Choose a saved opponent or type a new name.</p>
    <div class="grid2"><label class="f">Date<input class="input" type="date" id="fDate" value="${esc(f.date)}"></label><label class="f">Kick-off${quarterTime("fTime",f.visitorKickoff||f.time||"10:30")}</label></div>
    <label class="f">Meet time${quarterTime("fMeet",f.visitorMeet||meetBefore(f.visitorKickoff||f.time||"10:30"))}</label><label class="f">Season<select class="input" id="fSeason">${[...new Set([...seasonOptions(f.date),f.season||season(f.date)])].sort().map(y=>'<option value="'+esc(y)+'" '+((f.season||season(f.date))===y?'selected':'')+'>'+esc(seasonLabel(y))+'</option>').join('')}</select></label>
-   <div class="grid2"><label class="f">Home / away<select class="input" id="fHA"><option value="H" ${f.homeAway==='H'?'selected':''}>Home</option><option value="A" ${f.homeAway==='A'?'selected':''}>Away</option><option value="N" ${f.homeAway==='N'?'selected':''}>Neutral</option></select></label><label class="f">Competition<input class="input" id="fComp" value="${esc(f.competition)}" list="compList"></label></div>
-   <datalist id="compList">${[...new Set(['League','Cup','Friendly','Tournament',...fixtures().map(x=>x.competition).filter(Boolean)])].map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
+   <div class="grid2"><label class="f">Home / away<select class="input" id="fHA"><option value="H" ${f.homeAway==='H'?'selected':''}>Home</option><option value="A" ${f.homeAway==='A'?'selected':''}>Away</option><option value="N" ${f.homeAway==='N'?'selected':''}>Neutral</option></select></label><label class="f">Competition<select class="input" id="fComp">${[...new Set(['League','League Cup','Cup (other)','Tournament','Friendly',...(f.competition?[f.competition]:[])])].map(o=>`<option value="${esc(o)}" ${o===(f.competition||'League')?'selected':''}>${esc(o)}</option>`).join('')}</select></label></div>
+
    <div class="grid2"><label class="f">Venue<input class="input" id="fVenue" value="${esc(f.venue)}"></label><label class="f">Pitch type<select class="input" id="fPitch"><option value="">Not set</option>${PITCHES.map(x=>`<option ${f.pitch===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
    <label class="f">Saved home venue<select class="input" id="fHomeVenue">${venueOptions(f.homeVenueId)}</select></label>
    <div class="grid3"><label class="f">Format<select class="input" id="fFmt">${FORMATS.map(n=>`<option value="${n}" ${f.format===n?'selected':''}>${n}v${n}</option>`).join('')}</select></label>
@@ -1436,6 +1436,12 @@ function renderSheet(){
     const saveButton=panel.querySelector('[data-a="savePlayer"]');
     if(saveButton){const footer=saveButton.parentElement;saveButton.className='btn primary sm sheet-close';header.appendChild(saveButton);footer.remove();}
   }
+  if(k==='fixture'){
+    close.textContent='Cancel';close.setAttribute('aria-label','Cancel fixture editing');
+    const saveButton=panel.querySelector('[data-a="saveFx"]');
+    if(saveButton){const footer=saveButton.parentElement;saveButton.textContent='Save & Close';saveButton.className='btn primary sm sheet-close';header.appendChild(saveButton);footer.remove();}
+    header.style.gap='6px';
+  }
   if(k==='teamHonour'||k==='honour'){
     const saveButton=panel.querySelector(k==='teamHonour'?'[data-a="saveTeamHonour"]':'[data-a="saveHonour"]');
     if(saveButton){
@@ -1449,6 +1455,7 @@ function renderSheet(){
   }
   panel.prepend(header);panel.setAttribute('aria-labelledby','sheet-title');panel.scrollTop=scroll;
   if(k==='player')panel.dataset.initialPlayerFields=playerEditorSnapshot(panel);
+  if(k==='fixture')panel.dataset.initialFixtureFields=fixtureEditorSnapshot(panel);
 }
 function sheetGoal(){
   const fx=fixture(ui.fxId), m=fx.match, st=ui.sheet;
@@ -1749,7 +1756,8 @@ const A = {
   editPlayer(d){ ui.sheet={k:'player',id:d.id||null}; ui.confirm=null; },
   discardPlayerEdits(){ui.sheet=null;ui.confirm=null;},
   continuePlayerEdits(){document.querySelector('[data-player-close-prompt]')?.remove();return 'keep';},
-  closeSheet(){ if(ui.sheet?.k==='player'&&confirmPlayerClose())return 'keep'; if(ui.sheet?.k==='tactical'){tacticalDraft();const q=ui.sheet,f=fixture(q.id);if(q.theirs){if(!tacticalRows(q.theirs,f.format)||(q.oppCustom&&(!q.oppSlots||q.customOppRows!==q.theirs))){toast('Check opposition formation');return 'keep';}applyLiveOpp(q,f);toast('Opposition formation saved');}else if(q.oppCustom){toast('Complete custom formation first');return 'keep';}} ui.sheet=null; ui.confirm=null; },
+  continueFixtureEdits(){document.querySelector('[data-fixture-close-prompt]')?.remove();return 'keep';},
+  closeSheet(){ if(ui.sheet?.k==='fixture'&&confirmFixtureClose())return 'keep'; if(ui.sheet?.k==='player'&&confirmPlayerClose())return 'keep'; if(ui.sheet?.k==='tactical'){tacticalDraft();const q=ui.sheet,f=fixture(q.id);if(q.theirs){if(!tacticalRows(q.theirs,f.format)||(q.oppCustom&&(!q.oppSlots||q.customOppRows!==q.theirs))){toast('Check opposition formation');return 'keep';}applyLiveOpp(q,f);toast('Opposition formation saved');}else if(q.oppCustom){toast('Complete custom formation first');return 'keep';}} ui.sheet=null; ui.confirm=null; },
   confirm(d){ ui.confirm=d.k||null; },
   savePlayer(d){
     const name=val('pName').trim(); if(!name){ toast('Add a name first'); return 'keep'; }
@@ -2029,6 +2037,17 @@ function refreshPlayerHistoryFields(){
 function playerEditorSnapshot(panel){
  return JSON.stringify([...panel.querySelectorAll('input:not([type="file"]),select,textarea')].filter(el=>!el.matches('[data-apps-season],[data-motm-season],[data-historical-season]')||+el.value!==0).map(el=>[el.id||el.getAttribute('data-apps-season')+'|'+el.getAttribute('data-motm-season')+'|'+el.getAttribute('data-historical-season'),el.value]).sort((a,b)=>a[0].localeCompare(b[0])));
 }
+function fixtureEditorSnapshot(panel){
+ return JSON.stringify([...panel.querySelectorAll('input,select,textarea')].map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]));
+}
+function confirmFixtureClose(){
+ const panel=document.querySelector('.sheet[data-kind="fixture"]');
+ if(!panel||panel.dataset.initialFixtureFields===fixtureEditorSnapshot(panel))return false;
+ if(panel.querySelector('[data-fixture-close-prompt]'))return true;
+ const prompt=document.createElement('div');prompt.dataset.fixtureClosePrompt='1';prompt.className='card stack';prompt.setAttribute('role','alertdialog');prompt.setAttribute('aria-label','Unsaved changes');
+ prompt.innerHTML='<b>Unsaved changes</b><p class="small muted">Would you like to save your changes before leaving?</p><button class="btn primary" data-a="saveFx" data-id="'+esc(ui.sheet.id||'')+'">Save &amp; Close</button><button class="btn danger" data-a="discardPlayerEdits">Exit without saving</button><button class="btn ghost" data-a="continueFixtureEdits">Continue editing</button>';
+ panel.querySelector('.sheet-header').after(prompt);panel.scrollTop=0;return true;
+}
 function confirmPlayerClose(){
  const panel=document.querySelector('.sheet[data-kind="player"]');
  if(!panel||panel.dataset.initialPlayerFields===playerEditorSnapshot(panel))return false;
@@ -2043,7 +2062,7 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-boar
 document.addEventListener('pointerdown',e=>{const token=e.target.closest('[data-opp-slot]');if(!token||ui.sheet?.k!=='tactical'||+token.dataset.oppSlot===0)return;const q=ui.sheet,i=+token.dataset.oppSlot,board=document.getElementById('oppEditor');if(!board||!q.customOppSlots?.[i])return;e.preventDefault();token.setPointerCapture(e.pointerId);const move=ev=>{const b=board.getBoundingClientRect(),p=q.customOppSlots[i];p.x=Math.max(7,Math.min(93,(ev.clientX-b.left)*100/b.width));p.y=Math.max(7,Math.min(79,(ev.clientY-b.top)*100/b.height));token.style.left=p.x+'%';token.style.top=p.y+'%';};const end=()=>{token.removeEventListener('pointermove',move);token.removeEventListener('pointerup',end);token.removeEventListener('pointercancel',end);};token.addEventListener('pointermove',move);token.addEventListener('pointerup',end);token.addEventListener('pointercancel',end);});
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');
-  if(e.target.classList&&e.target.classList.contains('scrim')){ if(ui.sheet?.k==='player'&&confirmPlayerClose())return; ui.sheet=null; ui.confirm=null; render(); return; }
+  if(e.target.classList&&e.target.classList.contains('scrim')){ if(ui.sheet?.k==='fixture'&&confirmFixtureClose())return; if(ui.sheet?.k==='player'&&confirmPlayerClose())return; ui.sheet=null; ui.confirm=null; render(); return; }
   if(!el||el.tagName==='SELECT'||el.tagName==='INPUT') return;
   const fn=A[el.dataset.a]; if(!fn) return;
   e.preventDefault();
