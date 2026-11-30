@@ -775,11 +775,11 @@ function badgeHtml(t,size){ const s=size?` style="width:${size}px;height:${size}
 
 function linkExistingManagerHonours(){
   for(const t of db.teams||[]){
-    if(!/^askern miners/i.test(t.name||'')||t.managerHonoursLinkedV1)continue;
-    const managers=(t.coachingStaff||[]).filter(c=>c.id&&c.status!=='Former'&&/^(first team )?manager$/i.test((c.role||'').trim()));
-    if(managers.length!==1||!(t.teamHonours||[]).length)continue;
-    for(const h of t.teamHonours)h.coachIds=[...new Set([...(h.coachIds||[]),managers[0].id])];
-    t.managerHonoursLinkedV1=true;
+    if(t.garryHonoursLinkedV2)continue;
+    const matches=(t.coachingStaff||[]).filter(c=>c.id&&String(c.name||'').trim().replace(/\s+/g,' ').toLowerCase()==='garry anderton');
+    if(matches.length!==1||!(t.teamHonours||[]).length)continue;
+    for(const h of t.teamHonours)h.coachIds=[...new Set([...(h.coachIds||[]),matches[0].id])];
+    t.garryHonoursLinkedV2=true;
     save();
   }
 }
@@ -916,7 +916,7 @@ function sheetCoach(){
  <details class="card stack" open><summary>Qualifications</summary><div id="coachQualList" class="stack">${(c.qualifications||[]).map(coachQualification).join('')}</div><button class="btn sm" data-a="addCoachQualification">+ Add qualification</button></details>
  <details class="card stack"><summary>Safeguarding & compliance</summary>${field('coachDbs','DBS status',c.dbs)}${field('coachDbsExpiry','DBS review date',c.dbsExpiry,'date')}${field('coachSafeguarding','Safeguarding expiry',c.safeguarding,'date')}${field('coachFirstAid','First aid expiry',c.firstAid,'date')}</details>
  <details class="card stack"><summary>Experience & responsibilities</summary><label class="f">Coaching experience<textarea class="input" id="coachExperience">${esc(c.experience||'')}</textarea></label><label class="f">Responsibilities / notes<textarea class="input" id="coachNotes">${esc(c.notes||'')}</textarea></label><label class="f">Coaching history<textarea class="input" id="coachHistory">${esc(c.history||'')}</textarea></label><label class="f">Other honours / notes<textarea class="input" id="coachHonours">${esc(c.honoursText||'')}</textarea></label></details>
- <details class="card stack"><summary>Team trophy cabinet</summary>${c.id?((team().teamHonours||[]).filter(h=>(h.coachIds||[]).includes(c.id)).map(h=>'<div class="li">'+esc(h.name)+' · '+esc(h.season||'')+'</div>').join('')||'<p class="small muted">No linked honours. Assign staff when editing a team trophy.</p>'):'<p class="small muted">Save the profile before assigning trophies.</p>'}</details>
+ <details class="card stack"><summary>Team trophy cabinet</summary>${c.id?'<button class="btn sm" data-a="linkAllCoachHonours">Link all existing team honours</button>':''}${c.id?((team().teamHonours||[]).filter(h=>(h.coachIds||[]).includes(c.id)).map(h=>'<div class="li">'+esc(h.name)+' · '+esc(h.season||'')+'</div>').join('')||'<p class="small muted">No linked honours. Assign staff when editing a team trophy.</p>'):'<p class="small muted">Save the profile before assigning trophies.</p>'}</details>
  <div class="grid2"><button class="btn" data-a="closeSheet">Cancel</button><button class="btn primary" data-a="saveCoach">Save &amp; Close</button></div>
  ${c.id?'<button class="btn danger" data-a="deleteCoach">Remove staff member</button>':''}`;
 }
@@ -1709,6 +1709,7 @@ const A = {
   toggleCoaches(){ui.showCoaches=!ui.showCoaches;},
   addCoach(){ui.showCoaches=true;ui.sheet={k:'coach'};},
   editCoach(d){ui.sheet={k:'coach',id:d.id};},
+  linkAllCoachHonours(){const c=coachRecord(),t=team();if(!c.id)return 'keep';if(!confirm('Link all existing team honours to '+c.name+'?'))return 'keep';for(const h of t.teamHonours||[])h.coachIds=[...new Set([...(h.coachIds||[]),c.id])];save();const section=document.querySelector('[data-a="linkAllCoachHonours"]')?.closest('details');if(section){section.querySelectorAll('.li,p').forEach(el=>el.remove());section.insertAdjacentHTML('beforeend',(t.teamHonours||[]).map(h=>'<div class="li">'+esc(h.name)+' · '+esc(h.season||'')+'</div>').join('')||'<p class="small muted">No team honours recorded.</p>');}toast('Team honours linked');return 'keep';},
   addCoachQualification(){document.getElementById('coachQualList').insertAdjacentHTML('beforeend',coachQualification());ui.sheet.dirty=true;return 'keep';},
   removeCoachQualification(){return 'keep';},
   removeCoachPhoto(){ui.sheet.photo='';ui.sheet.dirty=true;document.getElementById('coachPhotoPreview').innerHTML=coachAvatar({name:val('coachName')},88);return 'keep';},
