@@ -773,7 +773,18 @@ function applyTheme(){
 }
 function badgeHtml(t,size){ const s=size?` style="width:${size}px;height:${size}px"`:''; return `<div class="badge"${s}>${t.badge?`<img src="${t.badge}" alt="">`:esc(t.short||t.name.slice(0,2))}</div>`; }
 
+function linkExistingManagerHonours(){
+  for(const t of db.teams||[]){
+    if(!/^askern miners/i.test(t.name||'')||t.managerHonoursLinkedV1)continue;
+    const managers=(t.coachingStaff||[]).filter(c=>c.id&&c.status!=='Former'&&/^(first team )?manager$/i.test((c.role||'').trim()));
+    if(managers.length!==1||!(t.teamHonours||[]).length)continue;
+    for(const h of t.teamHonours)h.coachIds=[...new Set([...(h.coachIds||[]),managers[0].id])];
+    t.managerHonoursLinkedV1=true;
+    save();
+  }
+}
 function render(){
+  linkExistingManagerHonours();
   applyTheme();
   const app=document.getElementById('app');
   const t=team();
