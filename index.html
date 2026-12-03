@@ -875,7 +875,7 @@ function vPlayerProfile(){
  }).filter(x=>x.apps||x.goals||x.assists||x.motm);
  const photo=p.photo?'<img src="'+p.photo+'" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover">':'<div class="shirt" style="width:110px;height:110px;border-radius:50%;font-size:42px">'+(p.number??'—')+'</div>';
  return `<div class="stack">
- <div class="row between"><button class="btn ghost sm" data-a="nav" data-v="squad">‹ Squad</button><button class="btn primary sm" data-a="editPlayer" data-id="${p.id}">Edit profile</button></div>
+ <div class="row between"><button class="btn ghost sm" data-a="nav" data-v="${ui.profileReturn==='stats'?'stats':'squad'}">‹ ${ui.profileReturn==='stats'?'Stats':'Squad'}</button><button class="btn primary sm" data-a="editPlayer" data-id="${p.id}">Edit profile</button></div>
  <div class="card"><div class="row" style="align-items:center;gap:18px">${photo}<div><h2>${esc(p.name)}</h2><div class="muted">#${p.number??'—'} · ${esc((p.pos||[]).join(' / ')||'Position not set')}</div><span class="pill">${!isActivePlayer(p)?'Former player':'Active squad'}</span></div></div></div>
  <div class="card stack"><div class="row between"><div class="eyebrow">Career statistics</div><button class="btn sm primary" data-a="editCareerGoals" data-id="${p.id}">Edit goals</button></div><div class="grid2">${[['Appearances',career?.apps||0,'seasonBreakdown'],['Goals',career?.goals||0,'seasonBreakdown'],['Assists',career?.assists||0,'seasonBreakdown'],['POTM',career?.motm||0,'seasonBreakdown'],['Awards',(p.honours||[]).filter(h=>h.type!=='Trophy').length,'awardsHonours'],['Honours',(p.honours||[]).filter(h=>h.type==='Trophy').length,'awardsHonours']].map(([k,v,target])=>'<a href="#'+target+'" style="display:block;padding:12px;background:var(--surface-2);border-radius:10px;color:inherit;text-decoration:none" aria-label="View '+k+' details"><div class="stat-n num">'+v+'</div><div class="small muted">'+k+' ›</div></a>').join('')}</div><p class="small muted">Career totals combine opening records and completed fixtures. Tap a statistic for details.</p></div>
  <div class="card stack"><details><summary style="font-weight:700;cursor:pointer">Personal details & player history</summary><div class="stack" style="margin-top:12px"><div class="card stack"><div class="eyebrow">Personal details</div><div class="grid2"><div><div class="small muted">Date of birth</div><b>${p.dob?esc(fmtDate(p.dob)):"Not specified"}</b>${playerAge(p.dob)!==null?`<div class="small muted">Age ${playerAge(p.dob)}</div>`:""}</div><div><div class="small muted">Sex</div><b>${p.sex==="M"?"Male":p.sex==="F"?"Female":"Not specified"}</b></div></div></div>
@@ -1135,7 +1135,7 @@ function vStats(){
   const invalid=fixtures().filter(f=>f.status==='played'&&f.score&&!validMatchScore(f));
   const goalReview=fixtures().filter(f=>f.status==='played'&&f.score&&validMatchScore(f)&&goalAudit(f).needsReview&&!goalAudit(f).historical);
   const all=fixtures().filter(f=>f.status==='played'&&f.score&&validMatchScore(f));
-  const seasons=[...new Set([...all.map(f=>fixtureSeason(f)),...db.players.filter(p=>p.teamId===team().id).flatMap(p=>[...Object.keys(p.historicalGoalsBySeason||{}),...Object.keys(p.historicalMotmBySeason||{})].map(canonicalSeason))])].filter(Boolean).sort().reverse();
+  const seasons=[...new Set([...all.map(f=>fixtureSeason(f)),...db.players.filter(p=>p.teamId===team().id).flatMap(p=>[...Object.keys(p.historicalAppsBySeason||{}),...Object.keys(p.historicalGoalsBySeason||{}),...Object.keys(p.historicalMotmBySeason||{})].map(canonicalSeason))])].filter(Boolean).sort().reverse();
   const comps=[...new Set(all.map(f=>f.competition).filter(Boolean))];
   const st=computeStats(ui.filter||{});
   const T=st.T, gd=T.GF-T.GA;
@@ -1167,9 +1167,9 @@ function vStats(){
     ${recent.length?'<div class="stats-trend"><div class="eyebrow" style="margin-bottom:8px">Last five results</div>'+recent.slice(-5).reverse().map(f=>{const r=result(f),tag=r==='W'?'Won':r==='D'?'Drawn':'Lost';return '<button class="li" data-a="openFx" data-id="'+esc(f.id)+'"><span style="font-weight:750;color:'+(r==='W'?'var(--good)':r==='L'?'var(--bad)':'var(--muted)')+'">'+tag+'</span><span class="main">'+esc(f.opponent)+'</span><b class="num">'+f.score.us+'–'+f.score.them+'</b><span>›</span></button>'}).join('')+'</div>':''}
    </div>
    <div class="card stack stats-players"><div class="row between"><div class="eyebrow">Player leaderboard</div><button class="btn sm" data-a="toggleFormerLeaderboard" aria-pressed="${!!ui.showFormerLeaderboard}">${ui.showFormerLeaderboard?"Hide former players":"Show former players"}</button></div>
-    <div class="stats-leader-tabs" role="group" aria-label="Player statistic"><button type="button" class="stats-leader-tab active" data-stat="apps">Apps</button><button type="button" class="stats-leader-tab" data-stat="goals">Goals</button><button type="button" class="stats-leader-tab" data-stat="assists">Assists</button><button type="button" class="stats-leader-tab" data-stat="motm">MOTM</button></div>
+    <div class="small muted">Showing ${esc(ui.filter?.season?seasonLabel(ui.filter.season):"All seasons")}${ui.filter?.comp?" · "+esc(ui.filter.comp):""}</div><div class="stats-leader-tabs" role="group" aria-label="Player statistic"><button type="button" class="stats-leader-tab active" data-stat="apps">Apps</button><button type="button" class="stats-leader-tab" data-stat="goals">Goals</button><button type="button" class="stats-leader-tab" data-stat="assists">Assists</button><button type="button" class="stats-leader-tab" data-stat="motm">MOTM</button></div>
     <div class="stats-leader-list" data-leaderboard>
-     ${rows.filter(r=>ui.showFormerLeaderboard||isActivePlayer(r.p)).map(r=>`<div class="stats-leader-row" data-player-name="${esc(r.p.name)}" data-goals="${r.goals}" data-apps="${r.apps}" data-assists="${r.assists}" data-motm="${r.motm}" data-min="${Math.round(r.min)}"><span class="stats-leader-rank"></span><span class="stats-leader-name">${esc(r.p.name)}${!isActivePlayer(r.p)?' <small>(former)</small>':''}</span><strong class="stats-leader-value">${r.apps}</strong></div>`).join('')}
+     ${rows.filter(r=>ui.showFormerLeaderboard||isActivePlayer(r.p)).map(r=>`<button type="button" class="stats-leader-row" data-a="openPlayerProfile" data-id="${esc(r.p.id)}" data-player-name="${esc(r.p.name)}" data-goals="${r.goals}" data-apps="${r.apps}" data-assists="${r.assists}" data-motm="${r.motm}" data-min="${Math.round(r.min)}"><span class="stats-leader-rank"></span><span class="squad-avatar">${r.p.photo?'<img src="'+esc(r.p.photo)+'" alt="">':esc(r.p.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase())}</span><span class="stats-leader-name">${esc(r.p.name)}${!isActivePlayer(r.p)?' <small>(former)</small>':''}</span><strong class="stats-leader-value">${r.apps}</strong><span class="muted" aria-hidden="true">›</span></button>`).join('')}
     </div>
     <p class="small muted">${ui.filter?.comp?'Competition totals include recorded matches only; historical opening totals are not allocated by competition.':'Historical opening totals and recorded match statistics are included where available.'} Successful shootout kicks count towards player goals, not team match scores. Check or edit figures in player profiles.</p>
    </div>
@@ -1699,7 +1699,7 @@ const A = {
   editNotes(d){ui.sheet={k:'notes',id:d.id};},
   saveNotes(){const f=fixture(ui.sheet.id);f.coachingNotes={good:val('noteGood'),improve:val('noteImprove'),training:val('noteTraining')};ui.sheet=null;toast('Coaching notes saved');},
   editFx(d){ ui.sheet={k:'fixture',id:d.id}; ui.confirm=null; },
-  openPlayerProfile(d){ui.profilePlayerId=d.id;ui.view='playerProfile';window.scrollTo(0,0);},
+  openPlayerProfile(d){ui.profileReturn=ui.view==='stats'?'stats':'squad';ui.profilePlayerId=d.id;ui.view='playerProfile';window.scrollTo(0,0);},
   toggleFormResult(d){const i=Number(d.i);ui.homeFormIndex=ui.homeFormIndex===i?-1:i;},
   toggleScheduleAttendance(){ui.showScheduleAttendance=!ui.showScheduleAttendance;},
   toggleSquadStats(){ui.showSquadStats=!ui.showSquadStats;},
@@ -2226,8 +2226,8 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.s
 .stats-leader-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .stats-leader-tabs::-webkit-scrollbar{display:none}
 .stats-leader-tab{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 13px;font:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer}
-.stats-leader-tab.active{background:var(--team);color:white;border-color:var(--team)}
-.stats-leader-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
+.stats-leader-tab.active{background:#dfbd78;color:#142235;border-color:#dfbd78}
+.stats-leader-row{display:grid;grid-template-columns:20px 36px minmax(0,1fr) auto 10px;gap:8px;align-items:center;padding:9px 2px;min-height:52px;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.stats-leader-row .squad-avatar{width:36px;height:36px}.stats-leader-row:first-child .stats-leader-rank,.stats-leader-row:first-child .stats-leader-value{color:#dfbd78}.stats-leader-row:focus-visible{outline:2px solid #dfbd78;outline-offset:-2px}
 .stats-leader-row:last-child{border-bottom:0}
 .stats-leader-rank{font-size:12px;color:var(--muted);text-align:center}
 .stats-leader-name{font-weight:650;min-width:0;overflow-wrap:anywhere}
