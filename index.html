@@ -1142,7 +1142,7 @@ function vStats(){
   const allTime=!ui.filter?.season&&!ui.filter?.comp;
 
 
-  const rows=st.players.sort((a,b)=>b.goals-a.goals||b.min-a.min);
+  const rows=st.players.sort((a,b)=>b.apps-a.apps||a.p.name.localeCompare(b.p.name));
   const opp=Object.entries(st.opp).sort((a,b)=>b[1].P-a[1].P);
   const recent=[...st.fxs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).reverse();
   return `<div class="stack">
@@ -1167,9 +1167,9 @@ function vStats(){
     ${recent.length?'<div class="stats-trend"><div class="eyebrow" style="margin-bottom:8px">Last five results</div>'+recent.slice(-5).reverse().map(f=>{const r=result(f),tag=r==='W'?'Won':r==='D'?'Drawn':'Lost';return '<button class="li" data-a="openFx" data-id="'+esc(f.id)+'"><span style="font-weight:750;color:'+(r==='W'?'var(--good)':r==='L'?'var(--bad)':'var(--muted)')+'">'+tag+'</span><span class="main">'+esc(f.opponent)+'</span><b class="num">'+f.score.us+'–'+f.score.them+'</b><span>›</span></button>'}).join('')+'</div>':''}
    </div>
    <div class="card stack stats-players"><div class="row between"><div class="eyebrow">Player leaderboard</div><button class="btn sm" data-a="toggleFormerLeaderboard" aria-pressed="${!!ui.showFormerLeaderboard}">${ui.showFormerLeaderboard?"Hide former players":"Show former players"}</button></div>
-    <div class="stats-leader-tabs" role="group" aria-label="Player statistic"><button type="button" class="stats-leader-tab active" data-stat="goals">Goals</button><button type="button" class="stats-leader-tab" data-stat="apps">Apps</button><button type="button" class="stats-leader-tab" data-stat="assists">Assists</button><button type="button" class="stats-leader-tab" data-stat="motm">MOTM</button></div>
+    <div class="stats-leader-tabs" role="group" aria-label="Player statistic"><button type="button" class="stats-leader-tab active" data-stat="apps">Apps</button><button type="button" class="stats-leader-tab" data-stat="goals">Goals</button><button type="button" class="stats-leader-tab" data-stat="assists">Assists</button><button type="button" class="stats-leader-tab" data-stat="motm">MOTM</button></div>
     <div class="stats-leader-list" data-leaderboard>
-     ${rows.filter(r=>ui.showFormerLeaderboard||isActivePlayer(r.p)).map(r=>`<div class="stats-leader-row" data-player-name="${esc(r.p.name)}" data-goals="${r.goals}" data-apps="${r.apps}" data-assists="${r.assists}" data-motm="${r.motm}" data-min="${Math.round(r.min)}"><span class="stats-leader-rank"></span><span class="stats-leader-name">${esc(r.p.name)}${!isActivePlayer(r.p)?' <small>(former)</small>':''}</span><strong class="stats-leader-value">${r.goals}</strong></div>`).join('')}
+     ${rows.filter(r=>ui.showFormerLeaderboard||isActivePlayer(r.p)).map(r=>`<div class="stats-leader-row" data-player-name="${esc(r.p.name)}" data-goals="${r.goals}" data-apps="${r.apps}" data-assists="${r.assists}" data-motm="${r.motm}" data-min="${Math.round(r.min)}"><span class="stats-leader-rank"></span><span class="stats-leader-name">${esc(r.p.name)}${!isActivePlayer(r.p)?' <small>(former)</small>':''}</span><strong class="stats-leader-value">${r.apps}</strong></div>`).join('')}
     </div>
     <p class="small muted">${ui.filter?.comp?'Competition totals include recorded matches only; historical opening totals are not allocated by competition.':'Historical opening totals and recorded match statistics are included where available.'} Successful shootout kicks count towards player goals, not team match scores. Check or edit figures in player profiles.</p>
    </div>
